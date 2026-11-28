@@ -6,7 +6,7 @@ except ImportError:
     import winreg
 
 from ..objects.software import Software
-from ..objects.winstructures import KEY_READ, KEY_ENUMERATE_SUB_KEYS, KEY_QUERY_VALUE, HKEY_LOCAL_MACHINE, OpenKey
+from ..objects.winstructures import KEY_READ, KEY_ENUMERATE_SUB_KEYS, KEY_QUERY_VALUE, HKEY_LOCAL_MACHINE, OpenKey, to_unicode
 
 
 class Softwares(object):
@@ -37,14 +37,14 @@ class Softwares(object):
             try:
                 skey = OpenKey(hkey, sk, 0, access_read)
 
-                name = str(winreg.QueryValueEx(skey, "DisplayName")[0])
+                name = to_unicode(winreg.QueryValueEx(skey, "DisplayName")[0])
                 if name:
                     # regex to not match security patch (KB)
                     m = re.match(r".*KB[0-9]{5,7}.*", name, re.IGNORECASE)
                     if not m:
                         soft = Software()
                         soft.name = name
-                        soft.version = str(winreg.QueryValueEx(skey, "DisplayVersion")[0])
+                        soft.version = to_unicode(winreg.QueryValueEx(skey, "DisplayVersion")[0])
                         soft.key = skey
                         results.append(soft)
             except Exception:

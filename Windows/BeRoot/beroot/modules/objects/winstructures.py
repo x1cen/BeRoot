@@ -129,8 +129,8 @@ class ServiceStatusEntry(object):
         @type  raw: L{ENUM_SERVICE_STATUSA} or L{ENUM_SERVICE_STATUSW} 
         @param raw: Raw structure for this service status entry. 
         """ 
-        self.ServiceName             = raw.lpServiceName 
-        self.DisplayName             = raw.lpDisplayName 
+        self.ServiceName             = to_unicode(raw.lpServiceName)
+        self.DisplayName             = to_unicode(raw.lpDisplayName) 
         self.ServiceType             = raw.ServiceStatus.dwServiceType 
         self.CurrentState            = raw.ServiceStatus.dwCurrentState 
         self.ControlsAccepted        = raw.ServiceStatus.dwControlsAccepted 
@@ -367,6 +367,8 @@ def GetUserName():
 
 
 def to_unicode(x):
+    if x is None:
+        return ""
     if isinstance(x, bytes):
         return x.decode(sys.getfilesystemencoding(), errors='replace')
     return str(x)

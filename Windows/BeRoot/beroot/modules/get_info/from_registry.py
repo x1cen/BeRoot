@@ -9,7 +9,7 @@ except ImportError:
 from ..checks.path_manipulation_checks import get_path_info
 from ..objects.service import Service
 from ..objects.registry import RegistryKey
-from ..objects.winstructures import KEY_READ, KEY_WRITE, KEY_ENUMERATE_SUB_KEYS, KEY_QUERY_VALUE, HKEY_LOCAL_MACHINE, OpenKey
+from ..objects.winstructures import KEY_READ, KEY_WRITE, KEY_ENUMERATE_SUB_KEYS, KEY_QUERY_VALUE, HKEY_LOCAL_MACHINE, OpenKey, to_unicode
 
 
 class Registry(object):
@@ -67,9 +67,9 @@ class Registry(object):
                         stk.is_key_writable = is_key_writable
 
                     stk.key = keyPath
-                    stk.name = k[0]
-                    stk.full_path = k[1]
-                    stk.paths = get_path_info(k[1])
+                    stk.name = to_unicode(k[0])
+                    stk.full_path = to_unicode(k[1])
+                    stk.paths = get_path_info(stk.full_path)
 
                     keys.append(stk)
                 winreg.CloseKey(hkey)
@@ -98,7 +98,7 @@ class Registry(object):
             sk = Service()
 
             # Name of the service
-            svc = winreg.EnumKey(hkey, x)
+            svc = to_unicode(winreg.EnumKey(hkey, x))
             sk.name = svc
 
             # ------ Check Write access of the key ------
@@ -113,7 +113,7 @@ class Registry(object):
             # ------ Check if the key has the Parameters\Application value presents ------
             try:
                 # Find display name
-                display_name = str(winreg.QueryValueEx(skey, 'DisplayName')[0])
+                display_name = to_unicode(winreg.QueryValueEx(skey, 'DisplayName')[0])
                 if display_name:
                     sk.display_name = display_name
             except Exception:
@@ -125,7 +125,7 @@ class Registry(object):
                 skey = OpenKey(hkey, svc, 0, access_read)
 
                 # Find ImagePath name
-                image_path = str(winreg.QueryValueEx(skey, 'ImagePath')[0])
+                image_path = to_unicode(winreg.QueryValueEx(skey, 'ImagePath')[0])
 
                 if image_path:
                     image_path = os.path.expandvars(image_path)

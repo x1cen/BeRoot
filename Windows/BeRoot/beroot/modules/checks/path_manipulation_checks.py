@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 import os
+import sys
 import ntpath
 import re
 
@@ -28,6 +29,10 @@ def is_root_dir_writable(path, is_dir=False):
 
 def get_sub_dir_writable(path):
     results = []
+    if not path:
+        return results
+    if isinstance(path, bytes):
+        path = path.decode(sys.getfilesystemencoding(), errors='replace')
     path = os.path.dirname(path).split(os.sep)
     tmp_path = os.path.join(path[0], os.sep)
     for i in path[1:]:
@@ -44,26 +49,32 @@ regex = re.compile(reg, re.IGNORECASE)
 
 def get_path_info(path):
     paths = []
+    if not path:
+        return paths
+    if isinstance(path, bytes):
+        path = path.decode(sys.getfilesystemencoding(), errors='replace')
     path = os.path.expandvars(path)
     for res in regex.findall(path):
         has_quotes = False
         has_space = False
-        path = res[0].strip()
+        p_str = res[0].strip()
+        if isinstance(p_str, bytes):
+            p_str = p_str.decode(sys.getfilesystemencoding(), errors='replace')
 
-        if ' ' in path:
+        if ' ' in p_str:
             has_space = True
 
-        if '\'' in path or '"' in path:
+        if '\'' in p_str or '"' in p_str:
             has_quotes = True
-            path = path.replace('\'', '').replace('"', '')
+            p_str = p_str.replace('\'', '').replace('"', '')
 
         paths.append(
             Path(
-                path=path,
+                path=p_str,
                 has_space=has_space,
                 has_quotes=has_quotes,
-                is_dir_writable=is_root_dir_writable(path),
-                sub_dir_writables=get_sub_dir_writable(path)
+                is_dir_writable=is_root_dir_writable(p_str),
+                sub_dir_writables=get_sub_dir_writable(p_str)
             )
         )
 

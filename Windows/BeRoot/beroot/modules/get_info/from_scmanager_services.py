@@ -7,7 +7,7 @@ from ..objects.service import Service
 from ..objects.winstructures import SERVICE_START, SERVICE_STOP, SERVICE_CHANGE_CONFIG, SERVICE_QUERY_CONFIG, \
     SC_MANAGER_CONNECT, SC_MANAGER_ENUMERATE_SERVICE, QUERY_SERVICE_CONFIG, \
     OpenService, CloseServiceHandle, OpenSCManager, QueryServiceConfig, EnumServicesStatus, \
-    ERROR_INSUFFICIENT_BUFFER, LPQUERY_SERVICE_CONFIG
+    ERROR_INSUFFICIENT_BUFFER, LPQUERY_SERVICE_CONFIG, to_unicode
 
 
 class GetServices(object):
@@ -33,8 +33,8 @@ class GetServices(object):
 
             CloseServiceHandle(hservice)
 
-            short_name = i.ServiceName
-            full_path = lpServicesArray.contents.lpBinaryPathName
+            short_name = to_unicode(i.ServiceName)
+            full_path = to_unicode(lpServicesArray.contents.lpBinaryPathName)
 
             sv = self.check_if_service_already_loaded(short_name, full_path, services_loaded)
             if sv:
@@ -43,7 +43,7 @@ class GetServices(object):
             if not sv:
                 sk = Service()
                 sk.name = short_name
-                sk.display_name = i.DisplayName
+                sk.display_name = to_unicode(i.DisplayName)
                 sk.full_path = full_path
                 sk.paths = get_path_info(full_path)
                 sk.permissions = self.get_service_permissions(sk)
