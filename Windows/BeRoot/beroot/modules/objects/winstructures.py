@@ -28,8 +28,13 @@ KEY_QUERY_VALUE = 1
 REG_EXPAND_SZ = 2
 REG_DWORD = 4
 
-LPCTSTR = LPSTR
+LPCTSTR = LPCWSTR
 LPDWORD = POINTER(DWORD)
+
+try:
+    SC_HANDLE = ctypes.wintypes.SC_HANDLE
+except (AttributeError, NameError):
+    SC_HANDLE = HANDLE
 
 SC_MANAGER_CONNECT = 1
 SC_MANAGER_CREATE_SERVICE = 2
@@ -97,28 +102,33 @@ class SERVICE_STATUS(Structure):
 PSERVICE_STATUS = POINTER(SERVICE_STATUS)
 
 
-class QUERY_SERVICE_CONFIG(Structure):
+class QUERY_SERVICE_CONFIGW(Structure):
     _fields_ = [
         ('dwServiceType', DWORD),
         ('dwStartType', DWORD),
         ('dwErrorControl', DWORD),
-        ('lpBinaryPathName', LPSTR),
-        ('lpLoadOrderGroup', LPSTR),
+        ('lpBinaryPathName', LPCWSTR),
+        ('lpLoadOrderGroup', LPCWSTR),
         ('dwTagId', DWORD),
-        ('lpDependencies', LPSTR),
-        ('lpServiceStartName', LPSTR),
-        ('lpDisplayName', LPSTR),
+        ('lpDependencies', LPCWSTR),
+        ('lpServiceStartName', LPCWSTR),
+        ('lpDisplayName', LPCWSTR),
     ]
-LPQUERY_SERVICE_CONFIG = POINTER(QUERY_SERVICE_CONFIG)
+LPQUERY_SERVICE_CONFIGW = POINTER(QUERY_SERVICE_CONFIGW)
+QUERY_SERVICE_CONFIG = QUERY_SERVICE_CONFIGW
+LPQUERY_SERVICE_CONFIG = LPQUERY_SERVICE_CONFIGW
 
 
-class ENUM_SERVICE_STATUSA(Structure):
+class ENUM_SERVICE_STATUSW(Structure):
     _fields_ = [
-        ('lpServiceName', LPSTR),
-        ('lpDisplayName', LPSTR),
+        ('lpServiceName', LPCWSTR),
+        ('lpDisplayName', LPCWSTR),
         ('ServiceStatus', SERVICE_STATUS),
     ]
-LPENUM_SERVICE_STATUSA = POINTER(ENUM_SERVICE_STATUSA)
+LPENUM_SERVICE_STATUSW = POINTER(ENUM_SERVICE_STATUSW)
+ENUM_SERVICE_STATUSA = ENUM_SERVICE_STATUSW
+LPENUM_SERVICE_STATUSA = LPENUM_SERVICE_STATUSW
+
 
 class ServiceStatusEntry(object): 
     """ 
@@ -126,7 +136,7 @@ class ServiceStatusEntry(object):
     """ 
     def __init__(self, raw): 
         """ 
-        @type  raw: L{ENUM_SERVICE_STATUSA} or L{ENUM_SERVICE_STATUSW} 
+        @type  raw: L{ENUM_SERVICE_STATUSW} 
         @param raw: Raw structure for this service status entry. 
         """ 
         self.ServiceName             = to_unicode(raw.lpServiceName)
@@ -203,68 +213,72 @@ class TOKEN_PRIVS(Structure):
         return iter(self.get_array())
 
 
-advapi32 = windll.advapi32
-kernel32 = WinDLL('kernel32', use_last_error=True)
+try:
+    advapi32 = windll.advapi32
+    kernel32 = WinDLL('kernel32', use_last_error=True)
 
-OpenSCManager = advapi32.OpenSCManagerA
-OpenSCManager.argtypes = [LPCTSTR, LPCTSTR, DWORD]
-OpenSCManager.restype = HANDLE
+    OpenSCManager = advapi32.OpenSCManagerW
+    OpenSCManager.argtypes = [LPCWSTR, LPCWSTR, DWORD]
+    OpenSCManager.restype = HANDLE
 
-OpenService = advapi32.OpenServiceA
-OpenService.argtypes = [HANDLE, LPCTSTR, DWORD]
-OpenService.restype = HANDLE
+    OpenService = advapi32.OpenServiceW
+    OpenService.argtypes = [HANDLE, LPCWSTR, DWORD]
+    OpenService.restype = HANDLE
 
-CloseServiceHandle = advapi32.CloseServiceHandle
-CloseServiceHandle.argtypes = [HANDLE]
-CloseServiceHandle.restype = BOOL
+    CloseServiceHandle = advapi32.CloseServiceHandle
+    CloseServiceHandle.argtypes = [HANDLE]
+    CloseServiceHandle.restype = BOOL
 
-ControlService = advapi32.ControlService
-ControlService.argtypes = [HANDLE, DWORD, PSERVICE_STATUS]
-ControlService.restype = BOOL
+    ControlService = advapi32.ControlService
+    ControlService.argtypes = [HANDLE, DWORD, PSERVICE_STATUS]
+    ControlService.restype = BOOL
 
-StartService = advapi32.StartServiceA
-StartService.argtypes = [HANDLE, DWORD, c_void_p]
-StartService.restype = BOOL
+    StartService = advapi32.StartServiceW
+    StartService.argtypes = [HANDLE, DWORD, c_void_p]
+    StartService.restype = BOOL
 
-GetServiceKeyName = advapi32.GetServiceKeyNameA
-GetServiceKeyName.argtypes = [HANDLE, LPCTSTR, LPCTSTR, LPDWORD]
-GetServiceKeyName.restype = BOOL
+    GetServiceKeyName = advapi32.GetServiceKeyNameW
+    GetServiceKeyName.argtypes = [HANDLE, LPCWSTR, LPWSTR, LPDWORD]
+    GetServiceKeyName.restype = BOOL
 
-QueryServiceStatus = advapi32.QueryServiceStatus
-QueryServiceStatus.argtypes = [HANDLE, PSERVICE_STATUS]
-QueryServiceStatus.restype = BOOL
+    QueryServiceStatus = advapi32.QueryServiceStatus
+    QueryServiceStatus.argtypes = [HANDLE, PSERVICE_STATUS]
+    QueryServiceStatus.restype = BOOL
 
-QueryServiceConfig = advapi32.QueryServiceConfigA
-QueryServiceConfig.argtypes = [HANDLE, LPVOID, DWORD, LPDWORD]
-QueryServiceConfig.restype = BOOL
+    QueryServiceConfig = advapi32.QueryServiceConfigW
+    QueryServiceConfig.argtypes = [HANDLE, LPVOID, DWORD, LPDWORD]
+    QueryServiceConfig.restype = BOOL
 
-OpenProcessToken = advapi32.OpenProcessToken
-OpenProcessToken.restype = BOOL
-OpenProcessToken.argtypes = [HANDLE, DWORD, POINTER(HANDLE)]
+    OpenProcessToken = advapi32.OpenProcessToken
+    OpenProcessToken.restype = BOOL
+    OpenProcessToken.argtypes = [HANDLE, DWORD, POINTER(HANDLE)]
 
-GetTokenInformation = advapi32.GetTokenInformation
-GetTokenInformation.restype = BOOL
-GetTokenInformation.argtypes = [HANDLE, DWORD, LPVOID, DWORD, POINTER(DWORD)]
+    GetTokenInformation = advapi32.GetTokenInformation
+    GetTokenInformation.restype = BOOL
+    GetTokenInformation.argtypes = [HANDLE, DWORD, LPVOID, DWORD, POINTER(DWORD)]
 
-LookupPrivilegeName = advapi32.LookupPrivilegeNameW
-LookupPrivilegeName.argtypes = [LPWSTR, POINTER(LUID), LPWSTR, POINTER(DWORD)]
-LookupPrivilegeName.restype = BOOL
+    LookupPrivilegeName = advapi32.LookupPrivilegeNameW
+    LookupPrivilegeName.argtypes = [LPWSTR, POINTER(LUID), LPWSTR, POINTER(DWORD)]
+    LookupPrivilegeName.restype = BOOL
 
-GetCurrentProcess = kernel32.GetCurrentProcess
-GetCurrentProcess.restype = HANDLE
-GetCurrentProcess.argtypes = []
+    GetCurrentProcess = kernel32.GetCurrentProcess
+    GetCurrentProcess.restype = HANDLE
+    GetCurrentProcess.argtypes = []
 
-CloseHandle = kernel32.CloseHandle
-CloseHandle.restype = BOOL
-CloseHandle.argtypes = [HANDLE]
+    CloseHandle = kernel32.CloseHandle
+    CloseHandle.restype = BOOL
+    CloseHandle.argtypes = [HANDLE]
 
-LogonUser = advapi32.LogonUserA
-LogonUser.argtypes = [LPCSTR, LPCSTR, LPCSTR, DWORD, DWORD, POINTER(HANDLE)]
-LogonUser.restype = BOOL
+    LogonUser = advapi32.LogonUserW
+    LogonUser.argtypes = [LPCWSTR, LPCWSTR, LPCWSTR, DWORD, DWORD, POINTER(HANDLE)]
+    LogonUser.restype = BOOL
 
-GetUserNameW  = advapi32.GetUserNameW
-GetUserNameW.argtypes = [LPWSTR, POINTER(DWORD)]
-GetUserNameW.restype = BOOL
+    GetUserNameW  = advapi32.GetUserNameW
+    GetUserNameW.argtypes = [LPWSTR, POINTER(DWORD)]
+    GetUserNameW.restype = BOOL
+except Exception:
+    advapi32 = None
+    kernel32 = None
 
 s = System()
 
@@ -277,33 +291,36 @@ def OpenKey(key, path, index, access):
 
 
 def EnumServicesStatus(hSCManager, dwServiceType=SERVICE_DRIVER | SERVICE_WIN32, dwServiceState=SERVICE_STATE_ALL): 
-        _EnumServicesStatusA = advapi32.EnumServicesStatusA 
-        _EnumServicesStatusA.argtypes = [SC_HANDLE, DWORD, DWORD, LPVOID, DWORD, LPDWORD, LPDWORD, LPDWORD] 
-        _EnumServicesStatusA.restype  = bool 
+    if not hSCManager or not advapi32:
+        return []
+    _EnumServicesStatusW = advapi32.EnumServicesStatusW 
+    _EnumServicesStatusW.argtypes = [HANDLE, DWORD, DWORD, LPVOID, DWORD, LPDWORD, LPDWORD, LPDWORD] 
+    _EnumServicesStatusW.restype  = BOOL 
 
-        cbBytesNeeded    = DWORD(0) 
-        services_returned = DWORD(0) 
-        ResumeHandle     = DWORD(0) 
+    cbBytesNeeded     = DWORD(0) 
+    services_returned = DWORD(0) 
+    ResumeHandle      = DWORD(0) 
 
-        _EnumServicesStatusA(hSCManager, dwServiceType, dwServiceState, None, 0, byref(cbBytesNeeded), byref(services_returned), byref(ResumeHandle)) 
+    res = _EnumServicesStatusW(hSCManager, dwServiceType, dwServiceState, None, 0, byref(cbBytesNeeded), byref(services_returned), byref(ResumeHandle)) 
+    if res:
+        return []
 
-        Services = [] 
-        success = False 
-        while GetLastError() == ERROR_MORE_DATA: 
-                if cbBytesNeeded.value < sizeof(ENUM_SERVICE_STATUSA): 
-                        break 
-                services_buffer = create_string_buffer(cbBytesNeeded.value) 
-                success = _EnumServicesStatusA(hSCManager, dwServiceType, dwServiceState, byref(services_buffer), sizeof(services_buffer), byref(cbBytesNeeded), byref(services_returned), byref(ResumeHandle)) 
-                if sizeof(services_buffer) < (sizeof(ENUM_SERVICE_STATUSA) * services_returned.value): 
-                        raise WinError() 
-                lpServicesArray = cast(cast(pointer(services_buffer), c_void_p), LPENUM_SERVICE_STATUSA) 
-                for index in range(0, services_returned.value):
-                        Services.append(ServiceStatusEntry(lpServicesArray[index])) 
-                if success: break 
-        if not success: 
-                raise WinError() 
+    if GetLastError() != ERROR_MORE_DATA:
+        return []
 
-        return Services 
+    Services = [] 
+    while cbBytesNeeded.value > 0 or GetLastError() == ERROR_MORE_DATA:
+        buf_size = max(cbBytesNeeded.value, sizeof(ENUM_SERVICE_STATUSW))
+        services_buffer = create_string_buffer(buf_size) 
+        success = _EnumServicesStatusW(hSCManager, dwServiceType, dwServiceState, byref(services_buffer), buf_size, byref(cbBytesNeeded), byref(services_returned), byref(ResumeHandle)) 
+        if services_returned.value > 0:
+            lpServicesArray = cast(cast(pointer(services_buffer), c_void_p), LPENUM_SERVICE_STATUSW) 
+            for index in range(0, services_returned.value):
+                Services.append(ServiceStatusEntry(lpServicesArray[index])) 
+        if success or GetLastError() != ERROR_MORE_DATA:
+            break 
+
+    return Services 
 
 
 def get_process_token():
@@ -322,61 +339,76 @@ def get_currents_privs():
     Get all privileges associated with the current process.
     '''
     dwSize = DWORD()
-    hToken = get_process_token()
+    try:
+        hToken = get_process_token()
+    except Exception:
+        return ()
 
     try:
         if not GetTokenInformation(
             hToken, TOKEN_INFORMATION_CLASS.TokenPrivileges, None, 0, byref(dwSize)):
 
             error = GetLastError()
-            # print error
             if error != ERROR_INSUFFICIENT_BUFFER:
-                raise WinError(error)
+                return ()
 
         cBuffer = create_string_buffer(dwSize.value)
         if not GetTokenInformation(
             hToken, TOKEN_INFORMATION_CLASS.TokenPrivileges,
             cBuffer, dwSize.value, byref(dwSize)):
-            raise WinError(GetLastError())
+            return ()
 
+        privs = tuple(
+            (x.get_name(), x.is_enabled()) for x in cast(
+                cBuffer, POINTER(TOKEN_PRIVS)).contents
+        )
+        return privs
+    except Exception:
+        return ()
     finally:
-        CloseHandle(hToken)
-
-    privs = tuple(
-        (x.get_name(), x.is_enabled()) for x in cast(
-            cBuffer, POINTER(TOKEN_PRIVS)).contents
-    )
-
-    return privs
+        try:
+            CloseHandle(hToken)
+        except Exception:
+            pass
 
 
 def GetUserName():
     nSize = DWORD(0)
-    GetUserNameW(None, byref(nSize))
-    error = GetLastError()
+    try:
+        GetUserNameW(None, byref(nSize))
+        error = GetLastError()
 
-    if error and error != ERROR_INSUFFICIENT_BUFFER:
-        raise WinError(error)
+        if error and error != ERROR_INSUFFICIENT_BUFFER:
+            return ""
 
-    lpBuffer = create_unicode_buffer(u'', nSize.value + 1)
+        lpBuffer = create_unicode_buffer(nSize.value + 1)
 
-    if not GetUserNameW(lpBuffer, byref(nSize)):
-        raise WinError(get_last_error())
+        if not GetUserNameW(lpBuffer, byref(nSize)):
+            return ""
 
-    return lpBuffer.value
+        return lpBuffer.value
+    except Exception:
+        return ""
 
 
 def to_unicode(x):
     if x is None:
         return ""
     if isinstance(x, bytes):
-        return x.decode(sys.getfilesystemencoding(), errors='replace')
+        return x.decode(sys.getfilesystemencoding() or 'utf-8', errors='replace')
     return str(x)
 
 
 def try_empty_login(username):
     hToken = HANDLE(INVALID_HANDLE_VALUE)
-    logged_on = LogonUser(username, "", None, LOGON32_LOGON_INTERACTIVE, LOGON32_PROVIDER_DEFAULT, byref(hToken))
-    if logged_on or GetLastError() == 1327:
-        return True
+    try:
+        logged_on = LogonUser(username, "", None, LOGON32_LOGON_INTERACTIVE, LOGON32_PROVIDER_DEFAULT, byref(hToken))
+        if logged_on:
+            if hToken and hToken.value != INVALID_HANDLE_VALUE:
+                CloseHandle(hToken)
+            return True
+        elif GetLastError() == 1327:
+            return True
+    except Exception:
+        pass
     return False

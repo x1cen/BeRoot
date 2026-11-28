@@ -155,39 +155,36 @@ class WebClient(object):
     # check if a service is stopped or if it is running
     def is_service_running(self, service_name):
         is_running = False
-        sc_query_config = OpenService(self.scm, service_name, SERVICE_QUERY_STATUS)
-        ss = SERVICE_STATUS()
-        if QueryServiceStatus(sc_query_config, byref(ss)):
-            status = int(ss.dwCurrentState.real)
-        else:
-            status = False
+        try:
+            sc_query_config = OpenService(self.scm, service_name, SERVICE_QUERY_STATUS)
+            if not sc_query_config:
+                return False
+            ss = SERVICE_STATUS()
+            if QueryServiceStatus(sc_query_config, byref(ss)):
+                status = int(ss.dwCurrentState.real)
+            else:
+                status = False
 
-        if status == SERVICE_RUNNING:
-            is_running = True
+            if status == SERVICE_RUNNING:
+                is_running = True
 
-        # wait that the service start correctly
-        if status == SERVICE_START_PENDING:
-            time.sleep(2)
-            is_running = True
+            # wait that the service start correctly
+            if status == SERVICE_START_PENDING:
+                time.sleep(2)
+                is_running = True
 
-        CloseServiceHandle(sc_query_config)
+            CloseServiceHandle(sc_query_config)
+        except Exception:
+            return False
         return is_running
 
     # Open a service given either it's long or short name.
     def smart_open_service(self, hscm, name, access):
+        if not hscm or not name:
+            return False
         try:
             return OpenService(hscm, name, access)
         except Exception:
-            return False
-
-        lpcchBuffer = LPDWORD()
-        lpDisplayName = PCTSTR()
-        lpServiceName = PCTSTR()
-        result = GetServiceKeyName(hscm, byref(lpDisplayName), byref(lpServiceName), lpcchBuffer)
-        if result:
-            name = lpServiceName.value
-            return OpenService(hscm, name, access)
-        else:
             return False
 
     def StartService(self, service_name, args=0, machine=None):

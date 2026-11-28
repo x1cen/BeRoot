@@ -90,25 +90,38 @@ class Registry(object):
         access_read = KEY_READ | KEY_ENUMERATE_SUB_KEYS | KEY_QUERY_VALUE
         access_write = KEY_WRITE | KEY_ENUMERATE_SUB_KEYS | KEY_QUERY_VALUE
 
-        hkey = OpenKey(HKEY_LOCAL_MACHINE, 'SYSTEM\\CurrentControlSet\\Services', 0, access_read)
-        num = winreg.QueryInfoKey(hkey)[0]
+        try:
+            hkey = OpenKey(HKEY_LOCAL_MACHINE, 'SYSTEM\\CurrentControlSet\\Services', 0, access_read)
+            num = winreg.QueryInfoKey(hkey)[0]
+        except Exception:
+            return service_keys
 
         # Loop through all subkeys
         for x in range(0, num):
             sk = Service()
 
             # Name of the service
-            svc = to_unicode(winreg.EnumKey(hkey, x))
+            try:
+                svc = to_unicode(winreg.EnumKey(hkey, x))
+            except Exception:
+                continue
             sk.name = svc
 
             # ------ Check Write access of the key ------
+            skey = None
             try:
                 sk.key = "HKEY_LOCAL_MACHINE\\SYSTEM\\CurrentControlSet\\Services\\%s" % svc
                 skey = OpenKey(hkey, svc, 0, access_write)
                 sk.is_key_writable = "HKEY_LOCAL_MACHINE\\SYSTEM\\CurrentControlSet\\Services\\%s" % svc
             except Exception:
-                skey = OpenKey(hkey, svc, 0, access_read)
-                pass
+                try:
+                    skey = OpenKey(hkey, svc, 0, access_read)
+                except Exception:
+                    skey = None
+
+            if not skey:
+                service_keys.append(sk)
+                continue
 
             # ------ Check if the key has the Parameters\Application value presents ------
             try:
@@ -117,14 +130,10 @@ class Registry(object):
                 if display_name:
                     sk.display_name = display_name
             except Exception:
-                # In case there is no key called DisplayName
                 pass
 
             # ------ Check if the key has his executable with write access and the folder containing it as well ------
             try:
-                skey = OpenKey(hkey, svc, 0, access_read)
-
-                # Find ImagePath name
                 image_path = to_unicode(winreg.QueryValueEx(skey, 'ImagePath')[0])
 
                 if image_path:
@@ -136,5 +145,16 @@ class Registry(object):
             except Exception:
                 pass
 
+            try:
+                winreg.CloseKey(skey)
+            except Exception:
+                pass
+
             service_keys.append(sk)
+
+        try:
+            winreg.CloseKey(hkey)
+        except Exception:
+            pass
+
         return service_keys

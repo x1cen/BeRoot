@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 import ctypes
-from ..objects.winstructures import OpenSCManager, SC_MANAGER_CREATE_SERVICE
+from ..objects.winstructures import OpenSCManager, CloseServiceHandle, SC_MANAGER_CREATE_SERVICE
 
 
 def check_services_creation_with_openscmanager():
@@ -10,7 +10,8 @@ def check_services_creation_with_openscmanager():
     try:
         # Open the SCM with "SC_MANAGER_CREATE_SERVICE" rights
         create_service = OpenSCManager(None, None, SC_MANAGER_CREATE_SERVICE)
-        if ctypes.GetLastError() == 0:
+        if create_service:
+            CloseServiceHandle(create_service)
             return True
     except Exception:
         pass
@@ -24,7 +25,7 @@ def check_service_permissions(services):
     """
     results = []
     for service in services:
-        if 'change_config' in service.permissions:
+        if getattr(service, 'permissions', None) and 'change_config' in service.permissions:
             if service.permissions['change_config']:
                 results.append(
                     {
