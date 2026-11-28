@@ -292,7 +292,7 @@ def EnumServicesStatus(hSCManager, dwServiceType=SERVICE_DRIVER | SERVICE_WIN32,
         while GetLastError() == ERROR_MORE_DATA: 
                 if cbBytesNeeded.value < sizeof(ENUM_SERVICE_STATUSA): 
                         break 
-                services_buffer = create_string_buffer("", cbBytesNeeded.value) 
+                services_buffer = create_string_buffer(cbBytesNeeded.value) 
                 success = _EnumServicesStatusA(hSCManager, dwServiceType, dwServiceState, byref(services_buffer), sizeof(services_buffer), byref(cbBytesNeeded), byref(services_returned), byref(ResumeHandle)) 
                 if sizeof(services_buffer) < (sizeof(ENUM_SERVICE_STATUSA) * services_returned.value): 
                         raise WinError() 

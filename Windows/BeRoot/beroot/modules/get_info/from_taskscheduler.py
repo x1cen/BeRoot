@@ -13,7 +13,7 @@ from ..objects.taskscheduler import Taskscheduler
 
 class GetTaskschedulers(object):
     def __init__(self):
-        self.task_directory = os.path.join(os.environ.get('systemroot'), 'system32\Tasks')
+        self.task_directory = os.path.join(os.environ.get('SystemRoot', os.environ.get('systemroot', r'C:\Windows')), r'System32\Tasks')
         s = System()
 
         self.disable_redirection = False
@@ -103,9 +103,9 @@ class GetTaskschedulers(object):
 
                             # get user information
                             if 'principals' in xml.tag.lower():
-                                for child in xml.getchildren():
+                                for child in xml:
                                     if 'principal' in child.tag.lower():
-                                        for principal in child.getchildren():
+                                        for principal in child:
                                             if 'userid' in principal.tag.lower():
                                                 userid = principal.text
                                             elif 'groupid' in principal.tag.lower():
@@ -115,9 +115,9 @@ class GetTaskschedulers(object):
 
                             # get all execution information (executable and arguments)
                             if 'actions' in xml.tag.lower():
-                                for child in xml.getchildren():
+                                for child in xml:
                                     if 'exec' in child.tag.lower():
-                                        for execution in child.getchildren():
+                                        for execution in child:
                                             if 'command' in execution.tag.lower():
                                                 if execution.text:
                                                     command = os.path.expandvars(execution.text)

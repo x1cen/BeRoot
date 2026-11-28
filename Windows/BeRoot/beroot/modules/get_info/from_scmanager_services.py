@@ -26,7 +26,7 @@ class GetServices(object):
             while ctypes.GetLastError() == ERROR_INSUFFICIENT_BUFFER:
                 if bytes_needed.value < ctypes.sizeof(QUERY_SERVICE_CONFIG): 
                     break 
-                services_buffer = ctypes.create_string_buffer("", bytes_needed.value)
+                services_buffer = ctypes.create_string_buffer(bytes_needed.value)
                 success = QueryServiceConfig(hservice, ctypes.byref(services_buffer), bytes_needed, ctypes.byref(bytes_needed))
                 lpServicesArray = ctypes.cast(ctypes.cast(ctypes.pointer(services_buffer), ctypes.c_void_p), LPQUERY_SERVICE_CONFIG)
                 if success: break
@@ -46,7 +46,7 @@ class GetServices(object):
                 sk.display_name = i.DisplayName
                 sk.full_path = full_path
                 sk.paths = get_path_info(full_path)
-                sk.permissions = self.get_service_permissions(sv)
+                sk.permissions = self.get_service_permissions(sk)
                 services_loaded.append(sk)
 
         return services_loaded
