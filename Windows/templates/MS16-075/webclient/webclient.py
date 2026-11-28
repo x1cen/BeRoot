@@ -25,6 +25,8 @@ if sizeof(c_voidp) == 4:
 else:
     ULONGLONG = c_ulonglong
 
+REGHANDLE = c_ulonglong
+
 
 class GUID(Structure):
     _fields_ = [
@@ -57,8 +59,16 @@ class WebClient(object):
 
         # Define functions
         self.EventRegister = windll.advapi32.EventRegister
+        self.EventRegister.argtypes = [c_void_p, c_void_p, c_void_p, POINTER(REGHANDLE)]
+        self.EventRegister.restype = ULONG
+
         self.EventUnregister = windll.advapi32.EventUnregister
+        self.EventUnregister.argtypes = [REGHANDLE]
+        self.EventUnregister.restype = ULONG
+
         self.EventWrite = windll.advapi32.EventWrite
+        self.EventWrite.argtypes = [REGHANDLE, c_void_p, ULONG, c_void_p]
+        self.EventWrite.restype = ULONG
 
         self.timeout = 20
 
@@ -84,7 +94,7 @@ class WebClient(object):
     # start the WebClient service from a limited user
     def start_webclient(self):
         success = False
-        hReg = HANDLE()
+        hReg = REGHANDLE()
         guid = GUID()
 
         # guid: 0x87, 0xC9, 0xEF, 0xFC, 0xBE, 0x66, 0x43, 0xC7
