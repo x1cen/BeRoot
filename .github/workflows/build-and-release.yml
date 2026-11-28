@@ -60,7 +60,7 @@ jobs:
         shell: cmd
         run: |
           cd Windows\BeRoot
-          pyinstaller --noconfirm --clean --onefile --console --name beRoot_${{ matrix.arch }}.exe beRoot.py
+          pyinstaller --noconfirm --clean --onefile --console --paths . --collect-submodules beroot --name beRoot_${{ matrix.arch }}.exe beRoot.py
           if "${{ matrix.arch }}"=="x64" (
             copy dist\beRoot_x64.exe dist\beRoot.exe
           )
@@ -93,7 +93,7 @@ jobs:
       - name: Build executable with PyInstaller
         run: |
           cd Linux
-          pyinstaller --noconfirm --clean --onefile --name beroot_linux --add-data "beroot/modules/useful/linux-exploit-suggester.sh:beroot/modules/useful" beroot.py
+          pyinstaller --noconfirm --clean --onefile --paths . --collect-submodules beroot --name beroot_linux --add-data "beroot/modules/useful/linux-exploit-suggester.sh:beroot/modules/useful" beroot.py
           cp dist/beroot_linux dist/beroot
           chmod +x dist/beroot_linux dist/beroot
 

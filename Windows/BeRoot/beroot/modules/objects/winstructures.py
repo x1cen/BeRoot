@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+import sys
 from ctypes.wintypes import *
 from ctypes import *
 
@@ -63,7 +64,7 @@ ERROR_MORE_DATA = 234
 
 SE_PRIVILEGE_ENABLED            = (0x00000002)
 
-STANDARD_RIGHTS_REQUIRED        = 0x000F0000L
+STANDARD_RIGHTS_REQUIRED        = 0x000F0000
 TOKEN_ASSIGN_PRIMARY            = 0x0001
 TOKEN_DUPLICATE                 = 0x0002
 TOKEN_IMPERSONATE               = 0x0004
@@ -366,13 +367,9 @@ def GetUserName():
 
 
 def to_unicode(x):
-    tx = type(x)
-    if tx == str:
-        return x.decode(sys.getfilesystemencoding())
-    elif tx == unicode:
-        return x
-    else:
-        return str(x)
+    if isinstance(x, bytes):
+        return x.decode(sys.getfilesystemencoding(), errors='replace')
+    return str(x)
 
 
 def try_empty_login(username):
